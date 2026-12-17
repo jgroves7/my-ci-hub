@@ -1,0 +1,12 @@
+name: Self-Test Hub
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test-python-ci:
+    uses: ./.github/workflows/python-ci.yml
+    with:
+      working-directory: fixture
