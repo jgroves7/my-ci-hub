@@ -7,16 +7,16 @@ on:
 
 jobs:
   test-python-ci:
-    uses: ./.github/workflows/python-ci.yml
+    uses: ./.github/workflows/python-ci.yaml
     with:
       working-directory: fixture
 
   test-rust-ci:
-    uses: ./.github/workflows/rust-ci.yml
+    uses: ./.github/workflows/rust-ci.yaml
     with:
       working-directory: fixture-rust
-      
+
   test-security:
-  uses: ./.github/workflows/security.yml
-  with:
-    audit-type: none
+    uses: ./.github/workflows/security.yaml
+    with:
+      audit-type: none
