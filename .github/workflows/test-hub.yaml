@@ -14,4 +14,9 @@ jobs:
   test-rust-ci:
     uses: ./.github/workflows/rust-ci.yml
     with:
-      working-directory: fixture-rust    
+      working-directory: fixture-rust
+      
+  test-security:
+  uses: ./.github/workflows/security.yml
+  with:
+    audit-type: none

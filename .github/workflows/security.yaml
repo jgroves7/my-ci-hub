@@ -1,0 +1,77 @@
+name: Reusable Security Checks
+
+on:
+  workflow_call:
+    inputs:
+      audit-type:
+        description: "Dependency audit type: python, rust, or none"
+        required: false
+        type: string
+        default: "python"
+      requirements-file:
+        description: "Path to requirements.txt (used when audit-type is python)"
+        required: false
+        type: string
+        default: "requirements.txt"
+      working-directory:
+        description: "Directory containing the project"
+        required: false
+        type: string
+        default: "."
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-audit:
+    name: Dependency Audit
+    if: ${{ inputs.audit-type != 'none' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Audit Python dependencies
+        if: ${{ inputs.audit-type == 'python' }}
+        run: |
+          if [ -f "${{ inputs.requirements-file }}" ]; then
+            python -m pip install --upgrade pip pip-audit
+            pip-audit -r "${{ inputs.requirements-file }}"
+          else
+            echo "No ${{ inputs.requirements-file }} found; skipping pip-audit."
+          fi
+
+      - name: Audit Rust dependencies
+        if: ${{ inputs.audit-type == 'rust' }}
+        run: |
+          if [ -f "Cargo.lock" ]; then
+            cargo install cargo-audit --locked
+            cargo audit
+          else
+            echo "No Cargo.lock found; skipping cargo-audit."
+          fi
+
+  security-green:
+    name: Security Gate
+    needs: [gitleaks, dependency-audit]
+    if: ${{ always() && needs.gitleaks.result == 'success' && (needs.dependency-audit.result == 'success' || needs.dependency-audit.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "All required security checks passed."
