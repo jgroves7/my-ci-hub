@@ -10,3 +10,8 @@ jobs:
     uses: ./.github/workflows/python-ci.yml
     with:
       working-directory: fixture
+
+  test-rust-ci:
+    uses: ./.github/workflows/rust-ci.yml
+    with:
+      working-directory: fixture-rust    
