@@ -18,9 +18,15 @@ on:
         required: false
         type: string
         default: "."
+      ignore-vulns:
+        description: "Optional space- or comma-separated vulnerability IDs to ignore in pip-audit"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   gitleaks:
@@ -50,12 +56,25 @@ jobs:
 
       - name: Audit Python dependencies
         if: ${{ inputs.audit-type == 'python' }}
+        env:
+          REQUIREMENTS_FILE: ${{ inputs.requirements-file }}
+          IGNORE_VULNS: ${{ inputs.ignore-vulns }}
         run: |
-          if [ -f "${{ inputs.requirements-file }}" ]; then
+          if [ -f "$REQUIREMENTS_FILE" ]; then
             python -m pip install --upgrade pip pip-audit
-            pip-audit -r "${{ inputs.requirements-file }}"
+            IGNORE_ARGS=()
+            for vuln in $(printf '%s' "$IGNORE_VULNS" | tr ',' ' '); do
+              if [ -n "$vuln" ]; then
+                IGNORE_ARGS+=(--ignore-vuln "$vuln")
+              fi
+            done
+            if [ "${#IGNORE_ARGS[@]}" -gt 0 ]; then
+              pip-audit -r "$REQUIREMENTS_FILE" "${IGNORE_ARGS[@]}"
+            else
+              pip-audit -r "$REQUIREMENTS_FILE"
+            fi
           else
-            echo "No ${{ inputs.requirements-file }} found; skipping pip-audit."
+            echo "No $REQUIREMENTS_FILE found; skipping pip-audit."
           fi
 
       - name: Audit Rust dependencies
