@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       audit-type:
-        description: "Dependency audit type: python, rust, or none"
+        description: "Dependency audit type: python, rust, node, or none"
         required: false
         type: string
         default: "python"
@@ -23,6 +23,11 @@ on:
         required: false
         type: string
         default: ""
+      node-audit-level:
+        description: "Minimum npm audit severity to fail on (low, moderate, high, critical)"
+        required: false
+        type: string
+        default: "high"
 
 permissions:
   contents: read
@@ -85,6 +90,17 @@ jobs:
             cargo audit
           else
             echo "No Cargo.lock found; skipping cargo-audit."
+          fi
+
+      - name: Audit Node.js dependencies
+        if: ${{ inputs.audit-type == 'node' }}
+        env:
+          AUDIT_LEVEL: ${{ inputs.node-audit-level }}
+        run: |
+          if [ -f "package-lock.json" ]; then
+            npm audit --omit=dev --audit-level="$AUDIT_LEVEL"
+          else
+            echo "No package-lock.json found; skipping npm audit."
           fi
 
   security-green:
